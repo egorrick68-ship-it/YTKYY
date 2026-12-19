@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YTK PARTY — билеты</title>
+<style>
+  :root{
+    --bg:#0b0b10; --ink:#f2f0ea; --dim:#9a97a3; --acc:#ff3d8a;
+    --acc2:#7b5cff; --ok:#3ddc84; --warn:#ffb84d; --card:#15151d;
+    --line:#2a2a36; --mono:'JetBrains Mono','Fira Code',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--mono);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* ── header ─────────────────────────────── */
+  header{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px;
+    background:rgba(11,11,16,.82); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{font-weight:800; letter-spacing:.06em; font-size:15px; text-transform:uppercase}
+  .logo .x{color:var(--acc)}
+  .badge{
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ok); border:1px solid var(--ok); border-radius:999px;
+    padding:4px 10px; white-space:nowrap;
+  }
+  .badge::before{content:'● '; animation:blink 1.4s infinite}
+  @keyframes blink{50%{opacity:.25}}
+
+  /* ── hero ───────────────────────────────── */
+  .stars{color:var(--acc2); letter-spacing:.6em; font-size:13px; text-align:center; margin:38px 0 6px}
+  h1{
+    text-align:center; font-weight:900; letter-spacing:.04em;
+    font-size:clamp(34px,9vw,72px); line-height:.95; text-transform:uppercase;
+    background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{
+    text-align:center; color:var(--dim); font-size:13px; margin-top:10px; letter-spacing:.08em;
+  }
+  .ticker{
+    margin-top:30px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    overflow:hidden; white-space:nowrap; font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    padding:9px 0; color:var(--dim);
+  }
+  .ticker span{display:inline-block; animation:tick 22s linear infinite; padding-right:40px}
+  .ticker b{color:var(--acc)}
+  @keyframes tick{to{transform:translateX(-50%)}}
+
+  main{max-width:560px; margin:0 auto; padding:0 18px 90px}
+
+  /* ── sections ───────────────────────────── */
+  .sec{margin-top:52px}
+  .sec-title{
+    font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--acc2);
+    margin-bottom:16px;
+  }
+  .cards{display:grid; gap:12px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:16px 18px; cursor:pointer; position:relative;
+    transition:border-color .15s, transform .15s;
+  }
+  .card:hover{transform:translateY(-2px)}
+  .card.sel{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc)}
+  .card.sel::after{
+    content:'✦'; position:absolute; top:12px; right:14px; color:var(--acc); font-size:14px;
+  }
+  .card h3{font-size:16px; font-weight:700; text-transform:uppercase; letter-spacing:.06em}
+  .card .desc{color:var(--dim); font-size:12.5px; margin-top:5px; line-height:1.5}
+  .price{margin-top:10px; font-size:20px; font-weight:800}
+  .price small{font-size:12px; color:var(--dim); font-weight:400}
+  .old{color:var(--dim); text-decoration:line-through; font-size:13px; font-weight:400; margin-left:8px}
+  .tag{
+    display:inline-block; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--acc); border:1px solid var(--acc); border-radius:6px; padding:2px 7px; margin-left:8px;
+    vertical-align:2px;
+  }
+
+  /* ── form ───────────────────────────────── */
+  .field{margin-bottom:14px}
+  label{display:block; font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-bottom:6px}
+  label .req{color:var(--acc)}
+  input[type=text],input[type=tel]{
+    width:100%; background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px; color:var(--ink); font-family:var(--mono); font-size:14px; outline:none;
+    transition:border-color .15s;
+  }
+  input:focus{border-color:var(--acc2)}
+  input.err{border-color:var(--acc)}
+  .qty{display:flex; align-items:center; gap:14px}
+  .qty button{
+    width:42px; height:42px; border-radius:10px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink); font-size:18px; cursor:pointer; font-family:var(--mono);
+  }
+  .qty button:hover{border-color:var(--acc)}
+  .qty .n{font-size:20px; font-weight:800; min-width:34px; text-align:center}
+  .err-msg{color:var(--acc); font-size:12px; margin-top:5px; display:none}
+  .err-msg.show{display:block}
+
+  /* ── summary & cta ──────────────────────── */
+  .summary{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--card); border:1px dashed var(--line); border-radius:12px;
+    padding:13px 16px; margin-top:20px; font-size:13px; color:var(--dim);
+  }
+  .summary b{color:var(--ink)}
+  .total{font-size:19px; font-weight:800; color:var(--ink)}
+  .btn{
+    display:block; width:100%; margin-top:16px; padding:16px; border:none; border-radius:12px;
+    background:linear-gradient(90deg,var(--acc),var(--acc2)); color:#fff;
+    font-family:var(--mono); font-size:15px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; transition:filter .15s, transform .1s;
+  }
+  .btn:hover{filter:brightness(1.12)}
+  .btn:active{transform:scale(.985)}
+  .btn.ghost{
+    background:transparent; border:1px solid var(--line); color:var(--dim);
+    margin-top:10px; font-size:13px;
+  }
+  .btn.ghost:hover{color:var(--ink); border-color:var(--dim)}
+
+  /* ── SBP screen ─────────────────────────── */
+  .screen{display:none}
+  .screen.active{display:block; animation:fade .25s ease}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+  .scr-title{text-align:center; font-size:15px; letter-spacing:.2em; text-transform:uppercase; margin:44px 0 4px}
+  .scr-sub{text-align:center; color:var(--dim); font-size:12.5px; margin-bottom:26px}
+  .pay-box{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px}
+  .pay-row{display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--line); gap:10px}
+  .pay-row:last-child{border-bottom:none}
+  .pay-row .k{color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase}
+  .pay-row .v{font-size:14.5px; font-weight:600; text-align:right; word-break:break-all}
+  .copy{
+    background:transparent; border:1px solid var(--acc2); color:var(--acc2); border-radius:8px;
+    padding:5px 12px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; cursor:pointer;
+    font-family:var(--mono); white-space:nowrap;
+  }
+  .copy:hover{background:var(--acc2); color:#fff}
+  .steps{margin-top:20px; counter-reset:s}
+  .steps li{
+    list-style:none; position:relative; padding-left:34px; margin-bottom:14px;
+    color:var(--dim); font-size:13px; line-height:1.55;
+  }
+  .steps li::before{
+    counter-increment:s; content:counter(s); position:absolute; left:0; top:1px;
+    width:22px; height:22px; border-radius:50%; border:1px solid var(--acc2); color:var(--acc2);
+    font-size:11px; display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ── verify step ────────────────────────── */
+  .verify-note{color:var(--dim); font-size:12.5px; line-height:1.6; margin-bottom:18px}
+  .verify-note b{color:var(--warn)}
+  .amount-in{display:flex; gap:10px; align-items:center}
+  .amount-in input{flex:1; font-size:18px; font-weight:700}
+
+  /* ── done screen ────────────────────────── */
+  .done-box{background:var(--card); border:1px solid var(--ok); border-radius:14px; padding:22px; text-align:center}
+  .code{
+    font-size:30px; font-weight:900; letter-spacing:.18em; color:var(--ok); margin:14px 0 4px;
+  }
+  .done-meta{color:var(--dim); font-size:12.5px; margin-top:10px; line-height:1.7}
+  .done-meta b{color:var(--ink)}
+  .status{
+    display:inline-block; margin-top:12px; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--warn); border:1px solid var(--warn); border-radius:999px; padding:5px 12px;
+  }
+
+  /* ── footer ─────────────────────────────── */
+  footer{
+    border-top:1px solid var(--line); padding:22px 18px; text-align:center;
+    color:var(--dim); font-size:11.5px; letter-spacing:.1em;
+  }
+  footer .l{color:var(--acc)}
+
+  /* ── modal ──────────────────────────────── */
+  .overlay{
+    position:fixed; inset:0; background:rgba(5,5,9,.78); backdrop-filter:blur(6px);
+    display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .overlay.show{display:flex}
+  .modal{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    max-width:400px; width:100%; padding:26px 22px; animation:fade .2s ease;
+  }
+  .modal h3{font-size:14px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:10px}
+  .modal p{color:var(--dim); font-size:13px; line-height:1.6; margin-bottom:18px}
+
+  @media(max-width:420px){
+    .pay-row{flex-direction:column; align-items:flex-start; gap:6px}
+    .pay-row .v{text-align:left; width:100%}
+    .copy{width:100%}
+  }
+
+  .limit-line{
+    text-align:center; font-size:12px; letter-spacing:.08em;
+    color:var(--dim); margin-top:10px;
+  }
+  .limit-line::before{content:'◈ '}
+  .limit-msg{
+    display:none; font-size:12px; color:var(--warn);
+    text-align:center; margin-bottom:8px;
+  }
+  .limit-msg.show{display:block; animation:blink 1s infinite}
+  .badge.closed{color:var(--acc); border-color:var(--acc)}
+  .badge.closed::before{content:''; animation:none}
+  button[disabled], .btn[disabled]{
+    opacity:.45; cursor:not-allowed; filter:grayscale(.6);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">YTK<span class="x">//</span>PARTY</div>
+  <div class="badge">продажа открыта</div>
+</header>
+
+<div class="stars">✦✧✦</div>
+<h1>YTK<br>PARTY</h1>
+<p class="sub">два сета · один вайб · вход от 200 ₽</p>
+<div class="limit-line" id="limitLine">онлайн-лимит 450 билетов · осталось 450</div>
+
+<div class="ticker"><span>
+✦ БИЛЕТЫ ОНЛАЙН ✦ 16:00–18:00 ✦ 18:30–21:30 ✦ СТУДЕНТАМ ДЕШЕВЛЕ ✦ СДЕЛАЙ РЕПОСТ ✦ БИЛЕТЫ ОНЛАЙН ✦ 16:00–18:00 ✦ 18:30–21:30 ✦ СТУДЕНТАМ ДЕШЕВЛЕ ✦ СДЕЛАЙ РЕПОСТ ✦&nbsp;
+</span></div>
+
+<main>
+
+<!-- ══ ШАГ 1: ВРЕМЯ ══ -->
+<section class="sec screen active" id="scr-form">
+  <div class="sec-title">01 — время</div>
+  <div class="cards" id="timeCards">
+    <div class="card sel" data-time="дневной сет">
+      <h3>дневной сет</h3>
+      <div class="price">16:00–18:00 <small>Лёгкий старт, светло и без толпы</small></div>
+    </div>
+    <div class="card" data-time="вечерний сет">
+      <h3>вечерний сет</h3>
+      <div class="price">18:30–21:30 <small>Закат, главные треки, танцпол на максимум</small></div>
+    </div>
+  </div>
+
+<!-- ══ ШАГ 2: БИЛЕТ ══ -->
+  <div class="sec-title" style="margin-top:44px">02 — тип билета</div>
+  <div class="cards" id="typeCards">
+    <div class="card sel" data-type="стандарт" data-price="400">
+      <h3>стандарт</h3>
+      <div class="desc">Без условий, просто приходи</div>
+      <div class="price">400 ₽</div>
+    </div>
+    <div class="card" data-type="за репост" data-price="300">
+      <h3>за репост</h3>
+      <div class="desc">Репост поста о вечеринке, ссылку укажи ниже</div>
+      <div class="price">300 ₽ <span class="old">400</span><span class="tag">−25%</span></div>
+    </div>
+    <div class="card" data-type="студенческий" data-price="200">
+      <h3>студенческий</h3>
+      <div class="desc">Покажи студенческий на входе</div>
+      <div class="price">200 ₽ <span class="old">400</span><span class="tag">−50%</span></div>
+    </div>
+  </div>
+
+<!-- ══ ШАГ 3: ДАННЫЕ ══ -->
+  <div class="sec-title" style="margin-top:44px">03 — данные</div>
+  <div class="field">
+    <label>Имя <span class="req">*</span></label>
+    <input type="text" id="fName" placeholder="Как записан в списке">
+    <div class="err-msg" id="eName">Укажи имя</div>
+  </div>
+  <div class="field">
+    <label>Telegram или телефон <span class="req">*</span></label>
+    <input type="text" id="fContact" placeholder="@nickname или +7...">
+    <div class="err-msg" id="eContact">Укажи контакт для связи</div>
+  </div>
+  <div class="field" id="fldRepost" style="display:none">
+    <label>Ссылка на репост <span class="req">*</span></label>
+    <input type="text" id="fRepost" placeholder="Ссылка на твой репост">
+    <div class="err-msg" id="eRepost">Для билета «за репост» нужна ссылка</div>
+  </div>
+  <div class="field" id="fldStudent" style="display:none">
+    <label>Номер студенческого <span class="req">*</span></label>
+    <input type="text" id="fStudent" placeholder="Номер с билета или зачётки">
+    <div class="err-msg" id="eStudent">Для студенческого билета нужен номер</div>
+  </div>
+  <div class="field">
+    <label>Количество</label>
+    <div class="qty">
+    <div class="limit-msg" id="limitMsg"></div>
+      <button id="qMinus">−</button>
+      <div class="n" id="qVal">1</div>
+      <button id="qPlus">+</button>
+    </div>
+  </div>
+
+  <div class="summary">
+    <span id="sumLabel">1 × стандарт · <span id="sumTime">дневной сет</span></span>
+    <span class="total"><span id="sumTotal">400</span> ₽</span>
+  </div>
+  <button class="btn" id="btnPay">Оплатить по СБП ✦</button>
+</section>
+
+<!-- ══ ЭКРАН ОПЛАТЫ ══ -->
+<section class="screen" id="scr-sbp">
+  <div class="scr-title">✦ оплата · СБП</div>
+  <div class="pay-box">
+    <div class="pay-row"><span class="k">номер получателя</span><span class="v" id="vPhone">+7 993 186-64-11 <button class="copy" data-copy="+79931866411">копировать</button></span></div>
+    <div class="pay-row"><span class="k">банк · получатель</span><span class="v">Т-Банк · Азиз П.</span></div>
+    <div class="pay-row"><span class="k">сумма перевода</span><span class="v"><b id="vAmount">400 ₽</b></span></div>
+    <div class="pay-row"><span class="k">комментарий к переводу</span><span class="v" id="vCode">YTK-0000 <button class="copy" id="btnCopyCode">копировать</button></span></div>
+  </div>
+  <ol class="steps">
+    <li>Открой приложение своего банка → «Перевод по СБП»</li>
+    <li>Вставь номер и выбери банк получателя</li>
+    <li>Переведи точную сумму и укажи код в комментарии — по нему найду твой платёж</li>
+  </ol>
+  <button class="btn" id="btnPaid">Я оплатил ✦</button>
+  <button class="btn ghost" id="btnBack1">← назад</button>
+</section>
+
+<!-- ══ ЭКРАН ПОДТВЕРЖДЕНИЯ ══ -->
+<section class="screen" id="scr-verify">
+  <div class="scr-title">✦ проверка оплаты</div>
+  <div class="verify-note">
+    Перевод проверяется вручную: я сверю сумму и код из комментария со входящими платежами.
+    Чтобы подтвердить оплату, введи <b>сумму, которую ты перевёл</b>.
+  </div>
+  <div class="pay-box">
+    <div class="pay-row"><span class="k">ожидаемая сумма</span><span class="v"><b id="vExpect">400 ₽</b></span></div>
+    <div class="pay-row"><span class="k">код в комментарии</span><span class="v"><b id="vCode2">YTK-0000</b></span></div>
+  </div>
+  <div class="field" style="margin-top:18px">
+    <label>Сколько ты перевёл?</label>
+    <div class="amount-in">
+      <input type="text" id="fAmount" inputmode="numeric" placeholder="400">
+      <span style="color:var(--dim)">₽</span>
+    </div>
+    <div class="err-msg" id="eAmount">Сумма не совпадает с заказом. Переведи ровно <span class="need"></span> ₽ и попробуй снова — либо напиши мне в личку.</div>
+  </div>
+  <button class="btn" id="btnConfirm">Отправить на проверку ✦</button>
+  <button class="btn ghost" id="btnBack2">← назад к оплате</button>
+</section>
+
+<!-- ══ ЭКРАН ГОТОВО ══ -->
+<section class="screen" id="scr-done">
+  <div class="scr-title">✦ билет забронирован</div>
+  <div class="done-box">
+    <div style="font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim)">YTK PARTY</div>
+    <div class="code" id="doneCode">YTK-0000</div>
+    <div class="status">оплата на проверке</div>
+    <div class="done-meta">
+      <b id="doneName">Имя</b> · <span id="doneQty">1</span> × <span id="doneType">стандарт</span><br>
+      <span id="doneTime">дневной сет</span> · сумма <b id="doneSum">400 ₽</b><br><br>
+      Перевод проверяется вручную — обычно это занимает до пары часов.<br>
+      Сделай скриншот этого экрана и покажи код на входе.<br>
+      Билет действителен после подтверждения перевода.
+    </div>
+  </div>
+  <button class="btn" id="btnDone">Готово</button>
+</section>
+
+</main>
+
+<footer>
+  © <span class="l">YTK//PARTY</span> 2026 · скидки не суммируются
+</footer>
+
+<!-- ══ МОДАЛКА ══ -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="mTitle">Сохрани код!</h3>
+    <p id="mText">Без кода из комментария платеж не найдётся. Скопируй его, прежде чем переводить деньги.</p>
+    <button class="btn" id="mOk">Понятно</button>
+  </div>
+</div>
+
+
+<script>
+(function(){
+  var PHONE = '+79931866411';
+  var code = 'YTK-' + String(Math.floor(1000 + Math.random()*9000));
+  var order = { time:'дневной сет', type:'стандарт', price:400, qty:1 };
+
+  function $(id){ return document.getElementById(id); }
+  function show(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    $(id).classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+
+  /* ── лимит билетов ── */
+  var LIMIT = 450;
+  function soldCount(){
+    try{
+      return JSON.parse(localStorage.getItem('ytk_orders') || '[]')
+        .reduce(function(s,o){ return s + (o.qty||0); }, 0);
+    }catch(_){ return 0; }
+  }
+  function soldSet(n){
+    try{
+      var list = JSON.parse(localStorage.getItem('ytk_orders') || '[]');
+      list.push({ qty:n, limitBooking:true });
+      localStorage.setItem('ytk_orders', JSON.stringify(list));
+    }catch(_){}
+  }
+  function remaining(){ return Math.max(0, LIMIT - soldCount()); }
+  function renderLimit(){
+    var left = remaining();
+    var b = document.getElementById('limitLine');
+    if(b) b.textContent = 'онлайн-лимит 450 билетов · осталось ' + left;
+    var badge = document.querySelector('.badge');
+    if(badge){
+      if(left <= 0){ badge.textContent = 'продажа закрыта'; badge.classList.add('closed'); }
+      else { badge.textContent = 'продажа открыта · осталось ' + left; }
+    }
+    var pay = document.getElementById('btnPay');
+    if(pay){
+      if(left <= 0){ pay.disabled = true; pay.textContent = 'билеты закончились'; }
+    }
+  }
+
+  /* выбор карточек */
+  function bindCards(containerId, key, onSel){
+    var box = $(containerId);
+    box.addEventListener('click', function(e){
+      var card = e.target.closest('.card'); if(!card) return;
+      box.querySelectorAll('.card').forEach(function(c){ c.classList.remove('sel'); });
+      card.classList.add('sel');
+      order[key] = card.dataset.type || card.dataset.time;
+      if(card.dataset.price) order.price = parseInt(card.dataset.price, 10);
+      if(onSel) onSel(order);
+    });
+  }
+  bindCards('timeCards', 'time', render);
+  bindCards('typeCards', 'type', function(o){
+    $('fldRepost').style.display  = o.type === 'за репост'    ? 'block' : 'none';
+    $('fldStudent').style.display = o.type === 'студенческий' ? 'block' : 'none';
+    render();
+  });
+
+  /* количество */
+  $('qMinus').onclick = function(){ if(order.qty > 1){ order.qty--; render(); } };
+  $('qPlus').onclick  = function(){
+    var left = remaining();
+    if(order.qty >= left){
+      showLimitMsg(order.qty >= LIMIT ? 'билеты закончились' : 'свободно только ' + left + ' билетов — урезаю');
+      if(left < order.qty){ order.qty = left; render(); }
+      return;
+    }
+    order.qty++; render();
+  };
+  function showLimitMsg(t){
+    var el = document.getElementById('limitMsg');
+    if(!el){ return; }
+    el.textContent = t; el.classList.add('show');
+    setTimeout(function(){ el.classList.remove('show'); }, 2600);
+  }
+
+  function render(){
+    $('qVal').textContent = order.qty;
+    $('sumTime').textContent = order.time;
+    $('sumLabel').innerHTML = order.qty + ' × ' + order.type + ' · <span id="sumTime">' + order.time + '</span>';
+    $('sumTotal').textContent = order.price * order.qty;
+  }
+
+  /* валидация формы */
+  function fail(id, eid){
+    $(id).classList.add('err');
+    $(eid).classList.add('show');
+    return false;
+  }
+  function ok(id, eid){ $(id).classList.remove('err'); $(eid).classList.remove('show'); }
+
+  $('btnPay').onclick = function(){
+    var valid = true;
+    if(!$('fName').value.trim())        { valid = fail('fName','eName'); }        else ok('fName','eName');
+    if(!$('fContact').value.trim())     { valid = fail('fContact','eContact'); }  else ok('fContact','eContact');
+    if(order.type === 'за репост' && !$('fRepost').value.trim()){
+      valid = fail('fRepost','eRepost');
+    } else ok('fRepost','eRepost');
+    if(order.type === 'студенческий' && !$('fStudent').value.trim()){
+      valid = fail('fStudent','eStudent');
+    } else ok('fStudent','eStudent');
+    if(!valid) return;
+
+    var left = remaining();
+    if(order.qty > left){
+      showLimitMsg('свободно только ' + left + ' билетов — заказ урезан');
+      order.qty = Math.max(1, left);
+      render();
+    }
+    var total = order.price * order.qty;
+    $('vAmount').textContent = total + ' ₽';
+    $('vCode').firstChild.textContent = code + ' ';
+    $('vCode2').textContent = code;
+    $('vExpect').textContent = total + ' ₽';
+    document.querySelector('#eAmount .need').textContent = total;
+
+    show('scr-sbp');
+  };
+
+  /* копирование */
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('.copy'); if(!b) return;
+    var text = b.dataset.copy || b.previousSibling.textContent.trim();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); }catch(_){}
+      document.body.removeChild(ta);
+    }
+    b.textContent = 'скопировано ✓';
+    setTimeout(function(){ b.textContent = 'копировать'; }, 1600);
+  });
+
+  /* модалка при первом показе кода */
+  var warned = false;
+  $('btnPaid').onclick = function(){
+    if(!warned){
+      warned = true;
+      $('mTitle').textContent = 'Сохрани код!';
+      $('mText').textContent = 'Без кода «' + code + '» в комментарии платеж не найдётся. Скопируй его, прежде чем переводить деньги.';
+      $('overlay').classList.add('show');
+      return;
+    }
+    show('scr-verify');
+  };
+  $('mOk').onclick = function(){ $('overlay').classList.remove('show'); show('scr-verify'); };
+
+  /* проверка суммы */
+  $('btnConfirm').onclick = function(){
+    var raw = $('fAmount').value.replace(/[^0-9]/g,'');
+    var expect = order.price * order.qty;
+    if(raw === String(expect)){
+      ok('fAmount','eAmount');
+      /* сохраняем бронь локально, чтобы код не потерялся */
+      try{
+        var list = JSON.parse(localStorage.getItem('ytk_orders') || '[]');
+        list.push({ code:code, name:$('fName').value.trim(), contact:$('fContact').value.trim(),
+                    type:order.type, time:order.time, qty:order.qty, sum:expect, ts:Date.now() });
+        localStorage.setItem('ytk_orders', JSON.stringify(list));
+      }catch(_){}
+      $('doneCode').textContent = code;
+      $('doneName').textContent = $('fName').value.trim();
+      $('doneQty').textContent = order.qty;
+      $('doneType').textContent = order.type;
+      $('doneTime').textContent = order.time;
+      $('doneSum').textContent = expect + ' ₽';
+      renderLimit();
+      show('scr-done');
+    } else {
+      $('fAmount').classList.add('err');
+      $('eAmount').classList.add('show');
+    }
+  };
+  $('fAmount').addEventListener('input', function(){
+    $('fAmount').classList.remove('err'); $('eAmount').classList.remove('show');
+  });
+
+  /* навигация */
+  $('btnBack1').onclick = function(){ show('scr-form'); };
+  $('btnBack2').onclick = function(){ show('scr-sbp'); };
+  $('btnDone').onclick  = function(){ location.reload(); };
+  renderLimit();
+})();
+</script>
+
+
+
+</body>
+</html>
